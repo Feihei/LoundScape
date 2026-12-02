@@ -1,0 +1,658 @@
+:root {
+  --bg: #07090d;
+  --bg-raised: #0d1117;
+  --bg-panel: #0a0e14;
+  --line: #1b2430;
+  --line-soft: #141c26;
+  --text: #e6ebf2;
+  --text-dim: #8d99a8;
+  --text-faint: #5c6773;
+  --accent: #6fe3ff;
+  --accent-dim: #2a7f96;
+  --warm: #ffb86b;
+  --danger: #ff6b6b;
+  --ok: #7ee2a8;
+  --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, 'Segoe UI', Inter, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* `display: grid` on a component must not defeat the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+#app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+}
+
+/* ── top bar ───────────────────────────────────────────── */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 18px;
+  height: 46px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #0b0f15, #080b10);
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 12px 1px rgb(111 227 255 / 55%);
+  align-self: center;
+}
+
+.brand-name {
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-size: 13px;
+}
+
+.brand-sub {
+  color: var(--text-faint);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.statusline {
+  margin: 0;
+  font: 11px/1.4 var(--mono);
+  color: var(--text-dim);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.statusline[data-tone='busy'] {
+  color: var(--accent);
+}
+
+.statusline[data-tone='warn'] {
+  color: var(--warm);
+}
+
+.statusline[data-tone='error'] {
+  color: var(--danger);
+}
+
+/* ── layout ────────────────────────────────────────────── */
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 322px;
+  min-height: 0;
+}
+
+.stage {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(1200px 620px at 50% 30%, #0e1620 0%, #070a0f 62%, #05070a 100%);
+}
+
+#view {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.stage-tag {
+  position: absolute;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(8 11 16 / 72%);
+  backdrop-filter: blur(6px);
+  font: 10px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  cursor: pointer;
+  user-select: none;
+}
+
+.stage-tag b {
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.stage-tag[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--accent-dim);
+  box-shadow: inset 0 0 0 1px rgb(111 227 255 / 18%);
+}
+
+.stage-tag[aria-pressed='true'] b {
+  color: var(--accent);
+}
+
+.stage-tag--model {
+  left: 14px;
+}
+
+.stage-tag--record {
+  left: 104px;
+}
+
+.stage-divider {
+  position: absolute;
+  top: 27px;
+  left: 97px;
+  width: 4px;
+  height: 1px;
+  background: var(--line);
+}
+
+.hint {
+  position: absolute;
+  left: 16px;
+  bottom: 12px;
+  margin: 0;
+  font: 10.5px/1.4 var(--mono);
+  color: var(--text-faint);
+  letter-spacing: 0.03em;
+  pointer-events: none;
+}
+
+kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #0c1119;
+  font: inherit;
+  color: var(--text-dim);
+}
+
+/* ── spectrogram inset ─────────────────────────────────── */
+
+.spectrogram {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  margin: 0;
+  width: min(26%, 300px);
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgb(6 9 13 / 82%);
+  backdrop-filter: blur(8px);
+}
+
+.spectrogram canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+.spectrogram figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font: 9.5px/1.2 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+
+/* ── dropzone ──────────────────────────────────────────── */
+
+.dropzone {
+  position: absolute;
+  inset: 10px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--accent-dim);
+  border-radius: 12px;
+  background: rgb(9 14 20 / 78%);
+  backdrop-filter: blur(3px);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.dropzone-inner {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}
+
+.dropzone-inner strong {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.dropzone-inner span {
+  font: 11px var(--mono);
+  color: var(--text-dim);
+}
+
+/* ── panel ─────────────────────────────────────────────── */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  background: var(--bg-panel);
+  scrollbar-width: thin;
+  scrollbar-color: #1d2733 transparent;
+}
+
+.group {
+  display: grid;
+  /* Tight on purpose: six groups plus the transport readouts must fit an
+     854 px column without a scroll, or the live telemetry hides below the
+     fold exactly while the user is performing. */
+  gap: 8px;
+  padding: 11px 14px 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.group h2 {
+  margin: 0;
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+/*
+  The record path (scan → record → play/live) is the secondary flow now that
+  comb is the default instrument. It folds away so the panel opens on the thing
+  a model can do immediately, without a scan.
+*/
+.fold > .fold-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+  border-bottom: 1px solid var(--line-soft);
+  font: 500 10px/1.4 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.fold > .fold-summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold > .fold-summary::before {
+  /* Closed reads "▸", open reads "▾"; the marker stays put while the label
+     changes width. */
+  content: '▸';
+  color: var(--text-faint);
+  font-size: 9px;
+}
+
+.fold[open] > .fold-summary::before {
+  content: '▾';
+}
+
+.fold > .fold-summary:hover {
+  color: var(--text);
+}
+
+.fold-hint {
+  margin-left: auto;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--text-faint);
+}
+
+/* Groups inside the fold supply their own padding; the fold owns the border. */
+.fold > .group {
+  border-bottom: none;
+}
+
+.fold > .group + .group {
+  border-top: 1px solid var(--line-soft);
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.field > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  letter-spacing: 0.02em;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+}
+
+select,
+input[type='number'],
+input[type='text'] {
+  appearance: none;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0c1219;
+  color: var(--text);
+  font: 12px var(--mono);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+select {
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-faint) 50%),
+    linear-gradient(135deg, var(--text-faint) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 51%, calc(100% - 8px) 51%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 22px;
+}
+
+select:focus-visible,
+input:focus-visible,
+button:focus-visible {
+  outline: none;
+  border-color: var(--accent-dim);
+  box-shadow: 0 0 0 3px rgb(42 127 150 / 22%);
+}
+
+input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  background: transparent;
+  cursor: ew-resize;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #1d2a37, #35526a);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgb(111 227 255 / 50%);
+}
+
+input[type='range']::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #1d2a37, #35526a);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn {
+  flex: 1;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #111923;
+  color: var(--text);
+  font: 500 12px var(--sans);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  /* A squeezed row (three toggles in a 322 px panel) would otherwise break
+     "Auto ▸" between the word and its glyph, doubling the button height. */
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: #17212d;
+  border-color: #27343f;
+}
+
+.btn:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+.btn--primary {
+  background: linear-gradient(180deg, #15313c, #10303a);
+  border-color: #2b6274;
+  color: #d6f6ff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #1a3c49, #123541);
+  border-color: #3b8499;
+}
+
+.btn--ghost {
+  background: transparent;
+}
+
+.btn--wide {
+  flex: 2;
+}
+
+.btn--toggle[aria-pressed='true'] {
+  border-color: var(--warm);
+  color: #ffd9ab;
+  background: #241a12;
+}
+
+.btn--toggle {
+  flex: 0 0 56px;
+}
+
+/*
+  The comb tool row pairs two fixed-width auto toggles with a content button.
+  Left to the default `flex: 1`, that button absorbs the whole remaining row
+  (551 px beside a 68 px toggle). Sizing it to its label keeps the row reading
+  as one cluster of tools instead of a stretched bar.
+
+  The primary arm/disarm button is excluded: it is the section's main action
+  and should keep spanning the row.
+*/
+.group--primary .actions .btn:not(.btn--toggle):not(.btn--primary) {
+  flex: 0 0 auto;
+  padding-inline: 14px;
+}
+
+.mini {
+  width: 84px;
+  flex: 0 0 84px;
+  padding: 7px 6px;
+}
+
+.meta {
+  margin: 0;
+  font: 10.5px/1.5 var(--mono);
+  color: var(--text-faint);
+  word-break: break-word;
+}
+
+.stats {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.stats > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px dotted #16202b;
+}
+
+.stats dt {
+  font: 10px/1.6 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.stats dd {
+  margin: 0;
+  font: 11px/1.5 var(--mono);
+  color: var(--text-dim);
+  text-align: right;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-weight: 400;
+  color: var(--text-dim);
+}
+
+/* ── progress ──────────────────────────────────────────── */
+
+.progress {
+  height: 3px;
+  border-radius: 2px;
+  background: #121a23;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+  transition: width 0.1s linear;
+}
+
+.progress[data-state='done'] .progress-bar {
+  background: var(--ok);
+}
+
+.progress[data-state='error'] .progress-bar {
+  background: var(--danger);
+}
+
+.progress[data-state='idle'] .progress-bar {
+  background: #223040;
+}
+
+.panel-foot {
+  margin-top: auto;
+  padding: 12px 16px 16px;
+  font: 10px var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 58%) 1fr;
+  }
+
+  .panel {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .brand-sub {
+    display: none;
+  }
+}
+
+/* ── checkbox row ──────────────────────────────────────── */
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--text-dim);
+  cursor: pointer;
+  user-select: none;
+}
+
+.check input {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  border: 1px solid #26333f;
+  border-radius: 3px;
+  background: #0c1219;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.check input:checked {
+  border-color: var(--accent-dim);
+  background: #103038;
+}
+
+.check input:checked::after {
+  content: '';
+  width: 7px;
+  height: 4px;
+  border-left: 1.5px solid var(--accent);
+  border-bottom: 1.5px solid var(--accent);
+  transform: rotate(-45deg) translate(0.5px, -0.5px);
+}

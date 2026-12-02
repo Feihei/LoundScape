@@ -1,0 +1,15 @@
+/* ── perform mode ─────────────────────────────────────── */
+
+/*
+ * Perform mode takes over the stage's left drag for scratching, so the cursor
+ * has to say so: the orbit affordance would otherwise promise a camera move
+ * that no longer happens.
+ *
+ * `!important` is load-bearing. OrbitControls writes `cursor` as an *inline*
+ * style on the canvas (`grab` / `grabbing` / `auto`), and inline styles beat
+ * ordinary author rules no matter how specific they are. An author
+ * `!important` declaration is the one thing that outranks them.
+ */
+.stage[data-scratch='true'] #view {
+  cursor: ew-resize !important;
+}

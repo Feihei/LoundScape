@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LoundScape — spectral sculpture synthesizer</title>
+    <meta
+      name="description"
+      content="Scan a 3D model into a spectrogram and play it as an instrument. Everything runs in the browser."
+    />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">LoundScape</span>
+          <span class="brand-sub">spectral sculpture synthesizer</span>
+        </div>
+        <p class="statusline" id="status" role="status">booting…</p>
+      </header>
+
+      <main class="workspace">
+        <section class="stage" id="stage">
+          <canvas id="view"></canvas>
+
+          <button class="stage-tag stage-tag--model" id="tag-model" type="button" aria-pressed="true"><b>01</b> model</button>
+          <div class="stage-divider" aria-hidden="true"></div>
+          <button class="stage-tag stage-tag--record" id="tag-record" type="button" aria-pressed="false"><b>02</b> record</button>
+
+          <figure class="spectrogram" id="spectrogram-panel" hidden>
+            <canvas id="spectrogram"></canvas>
+            <figcaption>
+              <span id="spectrogram-range">20 Hz → nyquist</span>
+              <span>time →</span>
+            </figcaption>
+          </figure>
+
+          <div class="dropzone" id="dropzone" hidden>
+            <div class="dropzone-inner">
+              <strong>release to load</strong>
+              <span>.glb · .gltf · .obj · .stl</span>
+            </div>
+          </div>
+
+          <p class="hint" id="hint">drag to orbit · <kbd>space</kbd> play</p>
+        </section>
+
+        <aside class="panel" id="panel">
+          <section class="group">
+            <h2>Model</h2>
+            <label class="field">
+              <span>Preset</span>
+              <select id="preset"></select>
+            </label>
+            <div class="actions">
+              <button class="btn btn--ghost" id="load-model" type="button">Load a model…</button>
+            </div>
+            <input id="file" type="file" accept=".glb,.gltf,.obj,.stl" multiple hidden />
+            <p class="meta" id="model-meta">—</p>
+          </section>
+
+          <!--
+            Comb is the default instrument: it plays any loaded model live with
+            no scan, so it gets the top slot and owns the visible transport.
+            Scan/Play/Live are the record path and live behind the fold below.
+          -->
+          <section class="group group--primary">
+            <h2>Comb</h2>
+            <div class="actions">
+              <button class="btn btn--primary btn--wide" id="comb" type="button" aria-pressed="false" disabled>
+                Arm comb
+              </button>
+            </div>
+            <div class="actions">
+              <button class="btn btn--toggle" id="comb-auto-move" type="button" aria-pressed="false" disabled>
+                Auto ▸
+              </button>
+              <button class="btn btn--toggle" id="comb-auto-spin" type="button" aria-pressed="false" disabled>
+                Auto ⟳
+              </button>
+              <button class="btn" id="comb-reset-length" type="button" disabled title="Snap the comb back to the model's full span">
+                Full span
+              </button>
+            </div>
+            <p class="meta" id="comb-meta">comb — idle</p>
+          </section>
+
+          <details class="fold" id="record-fold">
+            <summary class="fold-summary">
+              <span>Scan &amp; record</span>
+              <span class="fold-hint">bake the model into a recorded pass</span>
+            </summary>
+
+            <section class="group">
+              <h2>Scan</h2>
+              <div class="grid2">
+                <label class="field">
+                  <span>Rows</span>
+                  <select id="rows">
+                    <option value="128">128</option>
+                    <option value="256">256</option>
+                    <option value="512" selected>512</option>
+                    <option value="1024">1024</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Duration</span>
+                  <input id="duration" type="number" min="1" max="30" step="0.5" value="8" />
+                </label>
+                <label class="field">
+                  <span>Freq min</span>
+                  <input id="freq-min" type="number" min="10" max="2000" step="5" value="20" />
+                </label>
+                <label class="field">
+                  <span>Freq max</span>
+                  <input id="freq-max" type="number" min="100" step="100" placeholder="nyquist" />
+                </label>
+                <label class="field">
+                  <span>Dyn range</span>
+                  <input id="dyn-range" type="number" min="20" max="120" step="5" value="80" />
+                </label>
+                <label class="field">
+                  <span>Edge AA</span>
+                  <select id="aa">
+                    <option value="1" selected>off</option>
+                    <option value="2">2×2</option>
+                    <option value="3">3×3</option>
+                    <option value="4">4×4</option>
+                  </select>
+                </label>
+              </div>
+              <div class="actions">
+                <button class="btn btn--primary" id="scan" type="button">Scan</button>
+                <button class="btn" id="cancel" type="button" disabled>Cancel</button>
+              </div>
+              <div class="progress" id="progress" data-state="idle">
+                <div class="progress-bar" id="progress-bar"></div>
+              </div>
+              <p class="meta" id="scan-meta">—</p>
+            </section>
+
+            <section class="group">
+              <h2>Record</h2>
+              <dl class="stats">
+                <div><dt>grid</dt><dd id="stat-grid">—</dd></div>
+                <div><dt>cut at</dt><dd id="stat-rate">—</dd></div>
+                <div><dt>calibration</dt><dd id="stat-gain">—</dd></div>
+              </dl>
+              <label class="check">
+                <input id="show-spectrogram" type="checkbox" checked />
+                <span>2D inset</span>
+              </label>
+              <div class="actions">
+                <button class="btn" id="export" type="button" disabled>Export WAV</button>
+                <select id="bit-depth" class="mini" aria-label="WAV bit depth">
+                  <option value="16">16-bit</option>
+                  <option value="24">24-bit</option>
+                </select>
+              </div>
+            </section>
+
+            <section class="group">
+              <h2>Transport</h2>
+              <div class="actions">
+                <button class="btn btn--primary btn--wide" id="play" type="button" disabled>Play</button>
+                <button class="btn btn--toggle" id="reverse" type="button" aria-pressed="false" disabled>
+                  Rev
+                </button>
+              </div>
+              <div class="actions">
+                <button class="btn btn--toggle" id="realtime" type="button" aria-pressed="false" disabled>
+                  Live
+                </button>
+                <button class="btn" id="export-gesture" type="button" disabled>Export gesture</button>
+              </div>
+              <label class="field">
+                <span>Rate <b class="mono" id="rate-value">1.00×</b></span>
+                <input id="rate" type="range" min="0.25" max="4" step="0.05" value="1" />
+              </label>
+              <label class="check">
+                <input id="keep-running" type="checkbox" />
+                <span>Keep running after release</span>
+              </label>
+              <p class="meta" id="transport-meta">one pass at the chosen rate — press space</p>
+              <p class="meta" id="realtime-meta">realtime — idle</p>
+            </section>
+          </details>
+
+          <footer class="panel-foot">
+            <span>everything is local — no upload</span>
+          </footer>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

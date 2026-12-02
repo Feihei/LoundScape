@@ -1,0 +1,31 @@
+{
+  "name": "loundscape",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Browser-native spectral sculpture synthesizer: scan a 3D model into a spectrogram Record and play it back.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "demo": "node scripts/demo.ts",
+    "models:dem": "python scripts/prep-dem.py",
+    "models:osm": "python scripts/osm-to-grid.py",
+    "models:resize": "python scripts/resize-grid.py",
+    "models:glb": "node --experimental-strip-types scripts/grid-to-glb.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "three": "^0.187.0",
+    "three-mesh-bvh": "^0.10.0"
+  }
+}
