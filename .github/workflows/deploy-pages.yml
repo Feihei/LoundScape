@@ -1,0 +1,62 @@
+name: Deploy to GitHub Pages
+
+# Runs on every push to main, and can be triggered by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege: the deploy job needs to write the Pages artifact and mint an
+# OIDC token, nothing else.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never let two deploys race. `cancel-in-progress: false` because a half-applied
+# Pages deployment is worse than a slightly stale one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Vitest 4 requires Node >= 24, and Vite 8 wants >= 20.19; 24 satisfies
+      # both. Keep this in sync with package.json's devDependencies.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The core is pure TS so the whole suite runs in Node — a red build here
+      # means the deployed app is not what was tested.
+      - name: Run tests
+        run: npm test
+
+      # `npm run build` also runs `tsc --noEmit` first, so a type error stops
+      # the deploy before any artifact is produced.
+      - name: Build
+        run: npm run build
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
