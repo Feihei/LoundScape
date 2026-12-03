@@ -10,7 +10,10 @@
  *
  * The Python module is imported through a subprocess because the repo's test
  * runner is Node. Python is only a tool here; the assertion that matters is
- * about the numbers the script produces.
+ * about the numbers the script produces. The model pipeline (scripts/*.py) is
+ * a maintainer tool, not part of the deployed app, and CI runners ship Python
+ * without numpy — so the tests skip instead of failing when numpy is absent,
+ * the same way model-metadata tests skip without the shipped .glb assets.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -40,23 +43,39 @@ out['peak'] = float(r.max())
 print(json.dumps(out))
 `;
 
+function pythonCommand(): string {
+  return process.env.BOX_AGENT_PYTHON ?? 'python';
+}
+
 function runPython(): { cases: any[]; peak: number } {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { execFileSync } = require('node:child_process') as typeof import('node:child_process');
-  const python = process.env.BOX_AGENT_PYTHON ?? 'python';
-  const raw = execFileSync(python, ['-c', SCRIPT], { cwd: process.cwd(), encoding: 'utf8' });
+  const raw = execFileSync(pythonCommand(), ['-c', SCRIPT], { cwd: process.cwd(), encoding: 'utf8' });
   return JSON.parse(raw.trim().split('\n').pop() as string);
 }
 
+// Probe once per run, not once per test: if numpy is missing the three tests
+// below would each fail on ModuleNotFoundError, which hides the point.
+function numpyAvailable(): boolean {
+  const { execFileSync } = require('node:child_process') as typeof import('node:child_process');
+  try {
+    execFileSync(pythonCommand(), ['-c', 'import numpy'], { cwd: process.cwd(), encoding: 'utf8' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+const itWithNumpy = numpyAvailable() ? it : it.skip;
+
 describe('resize-grid keeps the contract of an area average', () => {
-  it('hits the requested length on each axis', () => {
+  itWithNumpy('hits the requested length on each axis', () => {
     const { cases } = runPython();
     for (const c of cases) {
       expect(c.shape).toBe(c.target);
     }
   });
 
-  it('never produces a value outside the input range', () => {
+  itWithNumpy('never produces a value outside the input range', () => {
     const { cases } = runPython();
     for (const c of cases) {
       expect(c.min).toBeGreaterThanOrEqual(c.in_min - 1e-3);
@@ -64,7 +83,7 @@ describe('resize-grid keeps the contract of an area average', () => {
     }
   });
 
-  it('keeps a lone peak at its area share', () => {
+  itWithNumpy('keeps a lone peak at its area share', () => {
     // 20x20 -> 10x10 is a 4:1 area reduction, so a single 100 m cell must
     // average to 25 m in its output cell, not disappear and not stay at 100.
     const { peak } = runPython();
