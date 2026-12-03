@@ -1,6 +1,7 @@
 import { type Params } from '../core/index.ts';
 import { calibrateComb } from './calibrate.ts';
 import workletUrl from './comb.worklet.ts?worker&url';
+import { kickStart } from './unlock.ts';
 import type { CombIn, CombOut } from './worklet-protocol.ts';
 
 export const PROCESSOR_NAME = 'loundscape-comb';
@@ -143,6 +144,9 @@ export class CombSession {
     }
     if (this.context.state === 'suspended') {
       await this.context.resume();
+      // iOS only opens the output pipeline after a buffer source has started;
+      // see unlock.ts.
+      kickStart(this.context);
     }
     const context = this.context;
     if (!this.node) {
@@ -166,6 +170,9 @@ export class CombSession {
             }
           };
           node.connect(context.destination);
+          // Worklet-only graphs stay silent on iOS until a buffer source has
+          // run once; see unlock.ts.
+          kickStart(context);
           return node;
         })();
       }

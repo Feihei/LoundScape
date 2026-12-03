@@ -1,5 +1,6 @@
 import type { Record } from '../core/index.ts';
 import workletUrl from './scratch.worklet.ts?worker&url';
+import { kickStart } from './unlock.ts';
 import type { ScratchIn, ScratchTelemetry } from './worklet-protocol.ts';
 
 export const PROCESSOR_NAME = 'loundscape-scratch';
@@ -46,6 +47,9 @@ export class ScratchEngine {
     }
     if (this.context.state === 'suspended') {
       await this.context.resume();
+      // iOS only opens the output pipeline after a buffer source has started;
+      // see unlock.ts.
+      kickStart(this.context);
     }
     return this.context;
   }
@@ -74,6 +78,9 @@ export class ScratchEngine {
           }
         };
         node.connect(context.destination);
+        // Worklet-only graphs stay silent on iOS until a buffer source has
+        // run once; see unlock.ts.
+        kickStart(context);
         this.node = node;
         return node;
       })();

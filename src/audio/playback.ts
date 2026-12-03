@@ -1,5 +1,6 @@
 import { constantVelocity, playheadPositions, type Record, type VelocityEnvelope } from '../core/index.ts';
 import { positionAtTime } from './timeline.ts';
+import { kickStart } from './unlock.ts';
 
 export interface PlaybackHandle {
   stop(): void;
@@ -50,6 +51,10 @@ export class PlaybackEngine {
     const context = this.ensureContext();
     if (context.state === 'suspended') {
       await context.resume();
+      // iOS opens the output pipeline lazily; the first buffer source here is
+      // the real playback, but the kick makes the session reliable after a
+      // resume on WKWebView too. See unlock.ts.
+      kickStart(context);
     }
     return context;
   }
